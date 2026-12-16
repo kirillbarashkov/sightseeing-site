@@ -1207,7 +1207,7 @@ body.trip .foot { margin-top: 64px; }
 .after-page h2:first-child { margin-top: 0; }
 .after-page p {
   font-family: "Lora", Georgia, "Times New Roman", serif;
-  font-size: 18px; line-height: 1.72; color: var(--ink-soft); margin: 0 0 14px;
+  font-size: 17px; line-height: 1.66; color: var(--ink-soft); margin: 0 0 14px;
 }
 .after-page blockquote {
   margin: 0 0 18px; padding: 2px 0 2px 18px; box-shadow: inset 2px 0 0 0 var(--accent);
@@ -1256,7 +1256,7 @@ body.trip .foot { margin-top: 64px; }
 .after-figure .after-photo { margin: 0; }
 .after-figure figcaption {
   margin-top: 7px; font-family: "Cormorant Garamond", Georgia, serif; font-style: italic;
-  font-size: 16px; line-height: 1.42; color: var(--faint-strong);
+  font-size: 16px; line-height: 1.42; color: var(--muted);
 }
 .fig-row { display: grid; gap: 12px; margin: 18px 0; align-items: start; }
 .fig-row .after-figure { margin: 0; }
@@ -1295,6 +1295,7 @@ body.trip .foot { margin-top: 64px; }
 .v-album .fig-row .after-photo { aspect-ratio: 3 / 2; object-fit: cover; }
 .v-album .after-poem { background: var(--wash-deep); margin: 44px -32px 0; padding: 44px 32px; }
 .v-album .after-poem p { text-align: left; }
+.v-album .after-figure figcaption { max-width: 640px; margin-left: auto; margin-right: auto; }
 
 @media (max-width: 640px) {
   .after-hero h1 { font-size: 38px; }
@@ -1314,7 +1315,9 @@ body.trip .foot { margin-top: 64px; }
   }
   .v-album .after-poem { margin: 32px -16px 0; padding: 28px 18px; }
   .v-album .fig-row { gap: 4px; grid-template-columns: 1fr; }
-  .after-figure figcaption { font-size: 14px; }
+  .after-figure figcaption { font-size: 15px; }
+  .after-page p { font-size: 16px; line-height: 1.62; }
+  .v-album .after-figure figcaption { padding: 0 16px; }
 }
 """
 
