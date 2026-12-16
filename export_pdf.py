@@ -197,7 +197,8 @@ def export_all(build_dir=BUILD):
         main_html = build_dir / name
         if not main_html.is_file():
             continue
-        kids = children_for(main_html)
+        # глава «Как это было» — самостоятельный документ: дни плана в неё не вшиваем
+        kids = [] if name == "kak-eto-bylo.html" else children_for(main_html)
         stage.mkdir(exist_ok=True)
         bundled = stage / (Path(name).stem + "-print.html")
         bundled.write_text(bundle(main_html, kids), encoding="utf-8")

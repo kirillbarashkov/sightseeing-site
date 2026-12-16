@@ -2050,7 +2050,7 @@ def _embed_after(match) -> str:
             'loading="eager" decoding="async">')
 
 
-AFTER_VARIANT = os.environ.get("AFTER_VARIANT", "journal")
+AFTER_VARIANT = os.environ.get("AFTER_VARIANT", "album")
 AFTER_VARIANTS = {"journal": "Журнал", "card": "Открытка", "album": "Альбом"}
 
 _AFTER_PHOTO_P = re.compile(
