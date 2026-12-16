@@ -20,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / "site_build"
-VAULT_PDF = Path(r"D:/DataBases/mstr_obs_git/02-Projects/03-Lenochka-coming/PDF")
+VAULT_PDF = Path(r"/opt/vault/mstr_obs_git/02-Projects/03-Lenochka-coming/PDF")
 
 TARGETS = [
     ("lenochka.html", "Леночка приезжает.pdf"),
@@ -31,6 +31,7 @@ CHROME_CANDIDATES = [
     r"C:/Program Files/Google/Chrome/Application/chrome.exe",
     r"C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
     r"C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+    r"/opt/hermes/tools/chromium-1254/chrome-linux64/chrome",
 ]
 
 WRAP_OPEN = '<div class="wrap">'

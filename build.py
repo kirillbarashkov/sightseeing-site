@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import datetime as dt
 import html
+import os
 import re
 import shutil
 import sys
@@ -38,9 +39,9 @@ except ImportError:
     sys.exit("Missing dependency: pip install markdown")
 
 
-VAULT_PLACES = Path(r"D:\DataBases\mstr_obs_git\05-Archives\Sightseeing\Places")
+VAULT_PLACES = Path(r"/opt/vault/mstr_obs_git/05-Archives/Sightseeing/Places")
 # Поездка снята с публикации 25.11.2026: материалы в архиве хранилища.
-VAULT_TRIP = Path(r"D:\DataBases\mstr_obs_git\05-Archives\Lenochka-coming — поездка, ноябрь 2026")
+VAULT_TRIP = Path(r"/opt/vault/mstr_obs_git/02-Projects/03-Lenochka-coming")
 TRIP_DAYS = VAULT_TRIP / "Days"
 TRIP_PLACES = VAULT_TRIP / "Places"
 ROOT = Path(__file__).resolve().parent
@@ -265,12 +266,12 @@ def linkify(text: str) -> str:
     return "".join(out)
 
 
-def to_html(body: str) -> str:
+def to_html(body: str, embed=None) -> str:
     """Markdown body -> HTML, with Obsidian checkboxes and callouts handled."""
     # drop the note's own leading H1 -- the page already renders the title
     body = re.sub(r"^\s*#\s+[^\n]*\n?", "", body, count=1)
     # Obsidian embeds ![[файл.jpg]] -> картинка (до WIKI_RE, иначе он съест скобки)
-    body = EMBED_RE.sub(_embed_image, body)
+    body = EMBED_RE.sub(embed or _embed_image, body)
     # Obsidian wiki-links -> real anchors (or plain text when not published)
     body = WIKI_RE.sub(_wiki_link, body)
     # Obsidian callouts: "> [!info] Title" -> "> **INFO Title**"
@@ -394,11 +395,14 @@ def maps_url(address: str) -> str:
 COPIED_IMAGES = {}   # absolute source path -> published file name
 
 
-def prepare_image(value, label):
+def prepare_image(value, label, max_w: int = 1000, quality: int = 80, suffix: str = ""):
     """Resolve an `image:` field to a published file name (or a remote URL).
 
     Vault-local images are copied into site_build/lenochka/img so the published
     site stays self-contained: replacing a photo is one line of YAML.
+
+    max_w/quality/suffix let the closing page get its own, lighter copies: forty
+    frames on one phone page must stay under ~3 MB, while a day page keeps 1000.
     """
     name = raw(value)
     if not name:
@@ -408,25 +412,26 @@ def prepare_image(value, label):
     src = (VAULT_TRIP / name).resolve()
     if not src.is_file():
         raise NoteError("image not found for " + label + ": " + name)
-    if COPIED_IMAGES.get(str(src)) != src.name:
+    out_name = Path(src.name).stem + suffix + src.suffix
+    if COPIED_IMAGES.get(str(src) + "|" + out_name) != out_name:
         TRIP_IMG_OUT.mkdir(parents=True, exist_ok=True)
-        dest = TRIP_IMG_OUT / src.name
+        dest = TRIP_IMG_OUT / out_name
         shipped = False
         try:                                   # сжать: 40 кадров в PDF и весе страницы
             from PIL import Image
             with Image.open(src) as im:
-                if im.width > 1000:
+                if im.width > max_w:
                     im = im.convert("RGB")
-                    ratio = 1000 / im.width
-                    im = im.resize((1000, int(im.height * ratio)), Image.LANCZOS)
-                    im.save(dest, "JPEG", quality=80, optimize=True)
+                    ratio = max_w / im.width
+                    im = im.resize((max_w, int(im.height * ratio)), Image.LANCZOS)
+                    im.save(dest, "JPEG", quality=quality, optimize=True)
                     shipped = True
         except Exception:
             shipped = False
         if not shipped:
             shutil.copyfile(src, dest)
-        COPIED_IMAGES[str(src)] = src.name
-    return src.name
+        COPIED_IMAGES[str(src) + "|" + out_name] = out_name
+    return out_name
 
 
 def image_src(name: str) -> str:
@@ -1235,11 +1240,80 @@ body.trip .foot { margin-top: 64px; }
   display: block; font-family: "Cormorant Garamond", Georgia, serif;
   font-style: italic; font-size: 17px; color: var(--faint-strong);
 }
+/* ---- closing page: sections, figures and the three layout variants ------ */
+.after-day { margin: 46px 0 0; }
+.after-part { margin: 34px 0 0; }
+.day-head { margin: 0 0 16px; }
+.day-head h2 { margin: 0; }
+.day-kicker {
+  display: block; font-family: "Inter", sans-serif; font-size: 11px; letter-spacing: .16em;
+  text-transform: uppercase; color: var(--accent-fg); margin-bottom: 7px;
+}
+.after-figure { margin: 18px 0; }
+.after-figure .after-photo { margin: 0; }
+.after-figure figcaption {
+  margin-top: 7px; font-family: "Cormorant Garamond", Georgia, serif; font-style: italic;
+  font-size: 16px; line-height: 1.42; color: var(--faint-strong);
+}
+.fig-row { display: grid; gap: 12px; margin: 18px 0; align-items: start; }
+.fig-row .after-figure { margin: 0; }
+.fig-row[data-n="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fig-row[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* Журнал: крупный заголовок дня, первый кадр во всю ширину, россыпь полосами */
+.after-page.v-journal { max-width: 760px; }
+.v-journal .after-day { border-top: 1px solid var(--line); padding-top: 28px; }
+.v-journal .day-head h2 { font-size: 40px; }
+.v-journal .after-day > .after-figure { margin: 24px 0; }
+.v-journal .fig-row[data-n="3"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.v-journal .fig-row .after-photo { aspect-ratio: 3 / 2; object-fit: cover; }
+
+/* Открытка: каждый день — карточка, кадры — сеткой миниатюр */
+.after-page.v-card { max-width: 880px; background: transparent; box-shadow: none; padding: 0 8px; }
+.v-card .after-day, .v-card .after-part {
+  background: var(--surface); border-radius: 18px; padding: 26px 28px 22px;
+  box-shadow: 0 0 0 1px var(--line), 0 18px 36px -28px rgba(36, 31, 28, .45);
+}
+.v-card .day-head h2 { font-size: 30px; }
+.v-card .fig-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.v-card .fig-row .after-photo { aspect-ratio: 1 / 1; object-fit: cover; }
+.v-card .fig-row figcaption { font-size: 14px; }
+.v-card .after-day > .after-figure .after-photo { aspect-ratio: 4 / 3; object-fit: cover; }
+
+/* Альбом: кадры главные — во всю ширину, текст набором под ними */
+.after-page.v-album { max-width: 900px; padding: 30px 32px 42px; }
+.v-album p { max-width: 640px; margin-left: auto; margin-right: auto; }
+.v-album .after-day .day-head { text-align: center; max-width: 640px; margin: 0 auto 14px; }
+.v-album .after-day .day-head h2 { font-size: 34px; }
+.v-album .after-day > .after-figure, .v-album .after-day > .fig-row {
+  margin-left: -32px; margin-right: -32px;
+}
+.v-album .fig-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.v-album .fig-row .after-photo { aspect-ratio: 3 / 2; object-fit: cover; }
+.v-album .after-poem { background: var(--wash-deep); margin: 44px -32px 0; padding: 44px 32px; }
+.v-album .after-poem p { text-align: center; }
+
 @media (max-width: 640px) {
   .after-hero h1 { font-size: 38px; }
   .after-page { padding: 24px 20px 28px; }
+  .v-journal .day-head h2 { font-size: 32px; }
+  .v-journal .fig-row[data-n="3"], .v-journal .fig-row[data-n="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fig-row { gap: 8px; }
+  .after-page.v-card { padding: 0 2px; }
+  .v-card .after-day, .v-card .after-part { padding: 18px 16px 14px; border-radius: 14px; }
+  .v-card .fig-row { gap: 5px; }
+  .v-card .fig-row figcaption { font-size: 12px; }
+  .after-page.v-album { padding: 20px 16px 28px; }
+  .v-album .after-day > .after-figure, .v-album .after-day > .fig-row {
+    margin-left: -16px; margin-right: -16px;
+  }
+  .v-album .after-poem { margin: 32px -16px 0; padding: 28px 18px; }
+  .v-album .fig-row { gap: 4px; grid-template-columns: 1fr; }
+  .after-figure figcaption { font-size: 14px; }
 }
-""".strip()
+"""
 
 
 # --------------------------------------------------------------------------- #
@@ -1260,7 +1334,7 @@ FONTS_TRIP = (
 
 # Поездка снята с публикации 25.11.2026: материалы уехали в архив хранилища,
 # страницы не собираются, вкладка в меню не показывается. Вернуть — поставить True.
-TRIP_PRESENT = False
+TRIP_PRESENT = True
 
 NAV_ITEMS = (
     ("index.html", "Классные места", "places"),
@@ -1946,7 +2020,7 @@ def _after_images(markup: str) -> str:
     """Publish photos referenced from the closing note and inline them."""
     def repl(match):
         alt, src = match.group(1), match.group(2)
-        name = prepare_image(src, "photo in " + AFTER_NOTE.name)
+        name = prepare_image(src, "photo in " + AFTER_NOTE.name, max_w=680, quality=66, suffix="-l")
         if not name:
             return ""
         return ('<img class="after-photo" src="' + image_src(name) + '" alt="'
@@ -1955,13 +2029,119 @@ def _after_images(markup: str) -> str:
     return _AFTER_IMG_RE.sub(repl, markup)
 
 
+def _embed_after(match) -> str:
+    """![[файл.jpg]] на странице главы — своя, облегчённая копия кадра."""
+    target = match.group(1).strip()
+    if not target.lower().endswith((".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif")):
+        return match.group(0)
+    if re.match(r"^[a-z]+://|^[a-z]+:", target, flags=re.I):
+        return match.group(0)
+    src = (VAULT_TRIP / target)
+    if not src.is_file():
+        found = sorted(VAULT_TRIP.rglob(Path(target).name))
+        if not found:
+            return match.group(0)
+        src = found[0]
+    rel = src.resolve().relative_to(VAULT_TRIP.resolve()).as_posix()
+    name = prepare_image(rel, "embed " + target, max_w=680, quality=66, suffix="-l")
+    if not name:
+        return match.group(0)
+    return ('<img class="after-photo" src="' + image_src(name) + '" alt="" '
+            'loading="eager" decoding="async">')
+
+
+AFTER_VARIANT = os.environ.get("AFTER_VARIANT", "journal")
+AFTER_VARIANTS = {"journal": "Журнал", "card": "Открытка", "album": "Альбом"}
+
+_AFTER_PHOTO_P = re.compile(
+    r'<p><img class="after-photo" src="([^"]+)" alt="" loading="eager" decoding="async">'
+    r'<br />\s*<em>(.*?)</em></p>', re.S)
+_AFTER_FIG = re.compile(r'<figure class="after-figure">.*?</figure>', re.S)
+
+
+def _after_figure(m) -> str:
+    return ('<figure class="after-figure"><img class="after-photo" src="' + m.group(1)
+            + '" alt="" loading="eager" decoding="async"><figcaption>'
+            + m.group(2) + '</figcaption></figure>')
+
+
+def _after_rows(markup: str) -> str:
+    """Идущие подряд кадры — одной полосой (2–3 в ряд), одиночные — как были."""
+    figs = list(_AFTER_FIG.finditer(markup))
+    if not figs:
+        return markup
+    out, pos, i = [], 0, 0
+    while i < len(figs):
+        j = i
+        while (j + 1 < len(figs)
+               and not markup[figs[j].end():figs[j + 1].start()].strip()):
+            j += 1
+        n = j - i + 1
+        out.append(markup[pos:figs[i].start()])
+        if n > 1:
+            out.append('<div class="fig-row" data-n="' + str(min(n, 3)) + '">')
+            out.append("".join(f.group(0) for f in figs[i:j + 1]))
+            out.append("</div>")
+        else:
+            out.append(figs[i].group(0))
+        pos = figs[j].end()
+        i = j + 1
+    out.append(markup[pos:])
+    return "".join(out)
+
+
+def _after_layout(prose: str) -> str:
+    """Обёртки для вариантов вёрстки: дни — секциями, кадр с подписью — figure.
+
+    Разметка одна для всех вариантов; различает их CSS по классу v-<вариант>.
+    """
+    prose = _AFTER_PHOTO_P.sub(_after_figure, prose)
+    parts = re.split(r'(<h2>.*?</h2>)', prose, flags=re.S)
+    if len(parts) < 2:
+        return _after_rows(prose)
+    blocks = []
+    if parts[0].strip():
+        blocks.append(("", parts[0]))
+    for k in range(1, len(parts), 2):
+        head = parts[k]
+        body = parts[k + 1] if k + 1 < len(parts) else ""
+        blocks.append((html.unescape(re.sub(r"<[^>]+>", "", head)).strip(), body))
+    outp = []
+    for text, body in blocks:
+        if not text:
+            outp.append(_after_rows(body))
+            continue
+        body = _after_rows(body)
+        if text.startswith("День"):
+            title, _, kicker = text.partition(" \u00b7 ")
+            outp.append(
+                '<section class="after-day"><header class="day-head">'
+                + ('<span class="day-kicker">' + html.escape(kicker) + '</span>' if kicker else "")
+                + '<h2>' + html.escape(title) + '</h2></header>'
+                + body + '</section>')
+            continue
+        cls = "after-part"
+        if text == "Итог":
+            cls += " after-summary"
+        elif text == "Наваждение":
+            cls += " after-poem"
+        elif text == "Фотографии":
+            cls += " after-gallery"
+        elif text in ("Её рассказ", "Её итог"):
+            cls += " after-voice"
+        outp.append('<section class="' + cls + '"><h2>' + html.escape(text) + '</h2>'
+                    + body + '</section>')
+    return "\n".join(outp)
+
+
 def trip_after_page(note) -> str:
     """Render «Как это было»: the guest's own words and photos."""
     meta = note["meta"]
     title = clean(meta.get("title")) or AFTER_LABEL
     lead = raw(meta.get("lead"))
     sign = raw(meta.get("signature"))
-    prose = to_html(_after_images(note["body"]))
+    prose = _after_layout(to_html(_after_images(note["body"]), embed=_embed_after))
+    variant = AFTER_VARIANT if AFTER_VARIANT in AFTER_VARIANTS else "journal"
     hero = (
         '<header class="after-hero">'
         '<div class="eyebrow">Москва \u00b7 ноябрь 2026</div>'
@@ -1973,7 +2153,7 @@ def trip_after_page(note) -> str:
     body = (
         '<a class="back" href="lenochka.html">\u2190 План поездки</a>'
         + hero
-        + '<article class="after-page">' + prose + sign_html + "</article>"
+        + '<article class="after-page v-' + variant + '">' + prose + sign_html + "</article>"
     )
     return page(title + " \u2014 Леночка приезжает", body, depth=0, active="after",
                 css=("style.css", "trip.css"), fonts=FONTS_TRIP, body_class="trip")
@@ -2171,7 +2351,10 @@ def main() -> int:
     set_prefix("")
 
     if after is not None:
+        # страница лежит в корне, а картинки дней — в lenochka/img
+        set_prefix("lenochka/")
         (OUT / AFTER_HREF).write_text(trip_after_page(after), encoding="utf-8")
+        set_prefix("")
 
     for venue in venues:
         target = OUT / "lenochka" / (venue["slug"] + ".html")
