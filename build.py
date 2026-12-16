@@ -1205,7 +1205,10 @@ body.trip .foot { margin-top: 64px; }
   font-size: 27px; line-height: 1.2; margin: 34px 0 10px; color: var(--ink);
 }
 .after-page h2:first-child { margin-top: 0; }
-.after-page p { font-size: 17px; line-height: 1.72; color: var(--ink-soft); margin: 0 0 14px; }
+.after-page p {
+  font-family: "Lora", Georgia, "Times New Roman", serif;
+  font-size: 18px; line-height: 1.72; color: var(--ink-soft); margin: 0 0 14px;
+}
 .after-page blockquote {
   margin: 0 0 18px; padding: 2px 0 2px 18px; box-shadow: inset 2px 0 0 0 var(--accent);
   font-family: "Cormorant Garamond", Georgia, serif; font-style: italic;
@@ -1291,7 +1294,7 @@ body.trip .foot { margin-top: 64px; }
 .v-album .fig-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .v-album .fig-row .after-photo { aspect-ratio: 3 / 2; object-fit: cover; }
 .v-album .after-poem { background: var(--wash-deep); margin: 44px -32px 0; padding: 44px 32px; }
-.v-album .after-poem p { text-align: center; }
+.v-album .after-poem p { text-align: left; }
 
 @media (max-width: 640px) {
   .after-hero h1 { font-size: 38px; }
@@ -1329,7 +1332,8 @@ FONTS_GEIST = (
 FONTS_TRIP = (
     '<link href="https://fonts.googleapis.com/css2?'
     'family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,400'
-    '&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">'
+    '&family=Inter:wght@300;400;500;600'
+    '&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">'
 )
 
 # Поездка снята с публикации 25.11.2026: материалы уехали в архив хранилища,
