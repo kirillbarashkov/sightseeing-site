@@ -1297,6 +1297,69 @@ body.trip .foot { margin-top: 64px; }
 .v-album .after-poem p { text-align: left; }
 .v-album .after-figure figcaption { max-width: 640px; margin-left: auto; margin-right: auto; }
 
+/* ---- photo zoom + lightbox ------------------------------------------- */
+.photo-link {
+  display: block; overflow: hidden; cursor: zoom-in;
+  background: var(--wash); -webkit-tap-highlight-color: transparent;
+}
+.photo-link .after-photo { transition: transform .35s ease; transform-origin: center; }
+.photo-link:hover .after-photo,
+.photo-link:focus-visible .after-photo { transform: scale(1.06); }
+.photo-link:focus-visible { outline: 2px solid var(--accent-fg); outline-offset: 2px; }
+body.no-scroll { overflow: hidden; }
+.lightbox {
+  position: fixed; inset: 0; z-index: 1000; display: none;
+  align-items: center; justify-content: center; padding: 24px;
+}
+.lightbox.open { display: flex; }
+.lightbox-backdrop {
+  position: absolute; inset: 0; background: rgba(16, 13, 11, .94);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+}
+.lightbox-figure {
+  position: relative; z-index: 1; margin: 0; display: flex; flex-direction: column;
+  align-items: center; max-width: 94vw; max-height: 90vh;
+}
+.lightbox-figure img {
+  display: block; width: auto; height: auto; max-width: 90vw; max-height: 78vh;
+  object-fit: contain; box-shadow: 0 24px 70px rgba(0, 0, 0, .45);
+}
+.lightbox-caption {
+  margin-top: 14px; max-width: 68ch; text-align: center;
+  font-family: "Cormorant Garamond", Georgia, serif; font-style: italic;
+  font-size: 18px; line-height: 1.4; color: #f4efe7;
+}
+.lightbox-caption:empty { display: none; }
+.lightbox-close, .lightbox-nav {
+  position: fixed; z-index: 2; display: flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
+  background: rgba(255, 255, 255, .1); color: #fff; cursor: pointer;
+  font: 300 28px/1 "Inter", system-ui, sans-serif;
+  transition: background .2s ease;
+}
+.lightbox-close:hover, .lightbox-nav:hover { background: rgba(255, 255, 255, .24); }
+.lightbox-close { top: 18px; right: 18px; }
+.lightbox-prev { left: 18px; top: 50%; transform: translateY(-50%); }
+.lightbox-next { right: 18px; top: 50%; transform: translateY(-50%); }
+.lightbox-count {
+  position: fixed; z-index: 2; left: 50%; bottom: 18px; transform: translateX(-50%);
+  font-family: "Inter", sans-serif; font-size: 12px; letter-spacing: .12em;
+  color: rgba(255, 255, 255, .65);
+}
+@media (max-width: 640px) {
+  .lightbox { padding: 12px; }
+  .lightbox-figure img { max-height: 72vh; }
+  .lightbox-caption { font-size: 15px; }
+  .lightbox-close { top: 10px; right: 10px; }
+  .lightbox-prev { left: 8px; }
+  .lightbox-next { right: 8px; }
+}
+@media print {
+  .photo-link { display: block; overflow: visible; background: none; }
+  .photo-link .after-photo { transform: none !important; }
+  .lightbox, .no-scroll { display: none !important; }
+}
+
 @media (max-width: 640px) {
   .after-hero h1 { font-size: 38px; }
   .after-page { padding: 24px 20px 28px; }
@@ -2114,15 +2177,18 @@ def _after_layout(prose: str) -> str:
         body = parts[k + 1] if k + 1 < len(parts) else ""
         blocks.append((html.unescape(re.sub(r"<[^>]+>", "", head)).strip(), body))
     outp = []
+    day_no = 0
     for text, body in blocks:
         if not text:
             outp.append(_after_rows(body))
             continue
         body = _after_rows(body)
         if text.startswith("День"):
+            day_no += 1
             title, _, kicker = text.partition(" \u00b7 ")
             outp.append(
-                '<section class="after-day"><header class="day-head">'
+                '<section class="after-day day-' + str(day_no) + '">'
+                '<header class="day-head">'
                 + ('<span class="day-kicker">' + html.escape(kicker) + '</span>' if kicker else "")
                 + '<h2>' + html.escape(title) + '</h2></header>'
                 + body + '</section>')
@@ -2141,13 +2207,70 @@ def _after_layout(prose: str) -> str:
     return "\n".join(outp)
 
 
+_AFTER_IMG_TAG = re.compile(r'<img class="after-photo" src="([^"]+)" alt="([^"]*)"[^>]*>')
+
+
+def _link_after_photos(prose: str) -> str:
+    """Каждый кадр главы — ссылка на полноразмерный файл: по клику JS
+    открывает его в лайтбоксе, без JS работает обычный переход к картинке."""
+    def repl(m):
+        src, alt = m.group(1), m.group(2)
+        return ('<a class="photo-link" href="' + src + '" data-photo>'
+                + m.group(0) + '</a>')
+    return _AFTER_IMG_TAG.sub(repl, prose)
+
+
+LIGHTBOX_HTML = (
+    '<div class="lightbox" id="lightbox" aria-hidden="true">'
+    '<div class="lightbox-backdrop" data-close></div>'
+    '<figure class="lightbox-figure">'
+    '<img alt="">'
+    '<figcaption class="lightbox-caption"></figcaption>'
+    '</figure>'
+    '<button type="button" class="lightbox-close" aria-label="Закрыть">&#215;</button>'
+    '<button type="button" class="lightbox-nav lightbox-prev" aria-label="Предыдущее фото">&#8249;</button>'
+    '<button type="button" class="lightbox-nav lightbox-next" aria-label="Следующее фото">&#8250;</button>'
+    '<div class="lightbox-count"></div>'
+    '</div>'
+    '<script>(function(){'
+    'var lb=document.getElementById("lightbox");if(!lb)return;'
+    'var links=Array.prototype.slice.call(document.querySelectorAll("a.photo-link"));'
+    'if(!links.length)return;'
+    'var img=lb.querySelector("img"),cap=lb.querySelector(".lightbox-caption"),'
+    'cnt=lb.querySelector(".lightbox-count"),cur=0,last=null;'
+    'function capOf(a){var f=a.closest("figure"),c=f?f.querySelector("figcaption"):null;'
+    'return c?c.textContent.trim():"";}'
+    'function show(n){cur=(n+links.length)%links.length;var a=links[cur];'
+    'img.src=a.getAttribute("href");img.alt=capOf(a);cap.textContent=capOf(a);'
+    'cnt.textContent=(cur+1)+" / "+links.length;'
+    'lb.classList.add("open");lb.setAttribute("aria-hidden","false");'
+    'document.body.classList.add("no-scroll");}'
+    'function close(){lb.classList.remove("open");lb.setAttribute("aria-hidden","true");'
+    'document.body.classList.remove("no-scroll");if(last)last.focus();}'
+    'links.forEach(function(a,n){a.addEventListener("click",function(e){'
+    'e.preventDefault();last=a;show(n);});});'
+    'lb.querySelector(".lightbox-close").addEventListener("click",close);'
+    'lb.querySelector(".lightbox-prev").addEventListener("click",function(e){'
+    'e.stopPropagation();show(cur-1);});'
+    'lb.querySelector(".lightbox-next").addEventListener("click",function(e){'
+    'e.stopPropagation();show(cur+1);});'
+    'lb.addEventListener("click",function(e){if(e.target===lb||'
+    'e.target.classList.contains("lightbox-backdrop"))close();});'
+    'document.addEventListener("keydown",function(e){if(!lb.classList.contains("open"))return;'
+    'if(e.key==="Escape")close();else if(e.key==="ArrowLeft")show(cur-1);'
+    'else if(e.key==="ArrowRight")show(cur+1);});'
+    '})();</script>'
+)
+
+
 def trip_after_page(note) -> str:
     """Render «Как это было»: the guest's own words and photos."""
     meta = note["meta"]
     title = clean(meta.get("title")) or AFTER_LABEL
     lead = raw(meta.get("lead"))
     sign = raw(meta.get("signature"))
-    prose = _after_layout(to_html(_after_images(note["body"]), embed=_embed_after))
+    prose = _link_after_photos(
+        _after_layout(to_html(_after_images(note["body"]), embed=_embed_after)))
     variant = AFTER_VARIANT if AFTER_VARIANT in AFTER_VARIANTS else "journal"
     hero = (
         '<header class="after-hero">'
@@ -2161,6 +2284,7 @@ def trip_after_page(note) -> str:
         '<a class="back" href="lenochka.html">\u2190 План поездки</a>'
         + hero
         + '<article class="after-page v-' + variant + '">' + prose + sign_html + "</article>"
+        + LIGHTBOX_HTML
     )
     return page(title + " \u2014 Леночка приезжает", body, depth=0, active="after",
                 css=("style.css", "trip.css"), fonts=FONTS_TRIP, body_class="trip")

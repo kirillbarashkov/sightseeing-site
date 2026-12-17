@@ -64,6 +64,54 @@ BUNDLE_CSS = """
       page-break-inside: avoid;
     }
     .after-photo { margin: 8px 0 4px; border-radius: 3px; }
+
+    /* Глава «Как это было»: страницы по дням, кадры целиком (без обрезки),
+       одиночные — справа, текст обтекает слева. */
+    .after-page.v-album { max-width: none; padding: 0; box-shadow: none; background: transparent; }
+    .after-page > .after-day { break-before: page; page-break-before: always; }
+    .after-page > .after-day.day-6,
+    .after-page > .after-day.day-8 { break-before: auto; page-break-before: auto; }
+    .after-page p { font-size: 14.5px; line-height: 1.52; margin: 0 0 9px; }
+    .after-page h2 { font-size: 24px; margin: 18px 0 8px; }
+    .v-album .after-day { display: flow-root; margin: 0; }
+    .v-album .after-day .day-head { margin-bottom: 12px; }
+    .v-album .after-day .day-head h2 { font-size: 30px; }
+    .after-figure figcaption { font-size: 12px; line-height: 1.3; margin-top: 4px; }
+    .v-album .after-day > .after-figure {
+      float: right; width: 27%; margin: 2px 0 10px 16px;
+    }
+    .v-album .after-day > .after-figure .after-photo {
+      width: 100%; height: auto; aspect-ratio: auto; object-fit: contain; max-height: none;
+    }
+    .v-album .after-day > .fig-row {
+      clear: both; display: flex; flex-wrap: wrap; justify-content: center;
+      align-items: flex-start; gap: 6px; margin: 10px 0 12px;
+    }
+    .v-album .fig-row .after-figure { flex: 0 1 calc(25% - 4.5px); margin: 0; }
+    .v-album .fig-row .after-photo {
+      width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: contain; max-height: none;
+      background: transparent;
+    }
+    .v-album .fig-row figcaption { font-size: 10.5px; line-height: 1.25; }
+
+    /* Пары 5–6 и 7–8 делят страницу — чуть плотнее. */
+    .after-page .day-5 p, .after-page .day-6 p,
+    .after-page .day-7 p, .after-page .day-8 p {
+      font-size: 13.5px; line-height: 1.45; margin-bottom: 6px;
+    }
+    .after-page .day-5 h2, .after-page .day-6 h2,
+    .after-page .day-7 h2, .after-page .day-8 h2 { font-size: 26px; }
+    .after-page .day-5 .day-head, .after-page .day-6 .day-head,
+    .after-page .day-7 .day-head, .after-page .day-8 .day-head { margin-bottom: 9px; }
+    .v-album .day-6 > .after-figure { width: 20%; }
+
+    /* День второй самый плотный — чуть мельче кадры и текст, чтобы не рвать
+       последний одиночный кадр на пустую страницу. */
+    .after-page .day-2 p { font-size: 13.5px; line-height: 1.45; margin-bottom: 7px; }
+    .v-album .day-2 .fig-row .after-photo { aspect-ratio: 4 / 5; }
+    .v-album .day-2 .fig-row { margin-bottom: 8px; }
+    .v-album .day-2 .fig-row figcaption { font-size: 10px; }
+    .v-album .day-2 > .after-figure { width: 15%; }
   }
 </style>
 """
