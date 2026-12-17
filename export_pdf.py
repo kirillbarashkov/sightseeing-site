@@ -65,53 +65,93 @@ BUNDLE_CSS = """
     }
     .after-photo { margin: 8px 0 4px; border-radius: 3px; }
 
-    /* Глава «Как это было»: страницы по дням, кадры целиком (без обрезки),
-       одиночные — справа, текст обтекает слева. */
+    /* Глава «Как это было» — по логике сайта: отдельные карточки блоков,
+       страницы по дням, кадры целиком, одиночные справа с обтеканием. */
     .after-page.v-album { max-width: none; padding: 0; box-shadow: none; background: transparent; }
-    .after-page > .after-day { break-before: page; page-break-before: always; }
+    .after-page.v-album > .after-voice-block,
+    .after-page.v-album > .after-closing-block,
+    .after-page.v-album > .after-day,
+    .after-page.v-album > .after-gallery {
+      border: 1px solid rgba(36, 31, 28, .14);
+      border-radius: 12px;
+      padding: 16px 20px 18px;
+      margin: 0 0 12px;
+      background: #fff;
+    }
+    .after-voice-block > .after-part,
+    .after-closing-block > .after-part { margin: 0; padding: 0; }
+    .after-voice-block > .after-part + .after-part {
+      margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(36, 31, 28, .12);
+    }
+    .after-voice-block > .after-part h2 { margin-top: 0; }
+    .after-closing-block > .after-summary { margin: 0 0 12px; padding: 0; }
+    .after-page .after-closing-block > .after-poem {
+      margin: 0; padding: 16px 18px; border-radius: 10px; background: #f1eae0;
+    }
+    .after-page > .after-day {
+      break-before: page; page-break-before: always;
+      -webkit-box-decoration-break: clone; box-decoration-break: clone;
+    }
     .after-page > .after-day.day-6,
     .after-page > .after-day.day-8 { break-before: auto; page-break-before: auto; }
-    .after-page p { font-size: 14.5px; line-height: 1.52; margin: 0 0 9px; }
-    .after-page h2 { font-size: 24px; margin: 18px 0 8px; }
+    .after-page p { font-size: 14px; line-height: 1.5; margin: 0 0 8px; }
+    .after-page h2 { font-size: 22px; margin: 14px 0 7px; }
     .v-album .after-day { display: flow-root; margin: 0; }
-    .v-album .after-day .day-head { margin-bottom: 12px; }
-    .v-album .after-day .day-head h2 { font-size: 30px; }
-    .after-figure figcaption { font-size: 12px; line-height: 1.3; margin-top: 4px; }
+    .v-album .after-day .day-head {
+      text-align: left; max-width: none; margin: 0 0 12px;
+      padding-bottom: 9px; border-bottom: 1px solid rgba(36, 31, 28, .12);
+    }
+    .v-album .after-day .day-head h2 { font-size: 27px; }
+    .v-album .after-day p,
+    .after-voice-block p, .after-voice-block blockquote,
+    .after-closing-block p, .after-gallery p, .after-gallery ul {
+      max-width: none; margin-left: 0;
+    }
+    .after-figure figcaption { font-size: 11px; line-height: 1.3; margin-top: 3px; }
     .v-album .after-day > .after-figure {
-      float: right; width: 27%; margin: 2px 0 10px 16px;
+      float: right; width: 26%; margin: 2px 0 10px 14px;
     }
     .v-album .after-day > .after-figure .after-photo {
       width: 100%; height: auto; aspect-ratio: auto; object-fit: contain; max-height: none;
     }
     .v-album .after-day > .fig-row {
       clear: both; display: flex; flex-wrap: wrap; justify-content: center;
-      align-items: flex-start; gap: 6px; margin: 10px 0 12px;
+      align-items: flex-start; gap: 6px; margin: 9px 0 10px;
     }
     .v-album .fig-row .after-figure { flex: 0 1 calc(25% - 4.5px); margin: 0; }
     .v-album .fig-row .after-photo {
       width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: contain; max-height: none;
       background: transparent;
     }
-    .v-album .fig-row figcaption { font-size: 10.5px; line-height: 1.25; }
+    .v-album .fig-row figcaption { font-size: 10px; line-height: 1.25; }
 
-    /* Пары 5–6 и 7–8 делят страницу — чуть плотнее. */
+    /* Пары 5–6 и 7–8 делят страницу — карточки чуть плотнее. */
+    .after-page .day-5, .after-page .day-6,
+    .after-page .day-7, .after-page .day-8 {
+      padding: 9px 14px 10px; margin-bottom: 7px;
+    }
     .after-page .day-5 p, .after-page .day-6 p,
     .after-page .day-7 p, .after-page .day-8 p {
-      font-size: 13.5px; line-height: 1.45; margin-bottom: 6px;
+      font-size: 12px; line-height: 1.36; margin-bottom: 4px;
     }
     .after-page .day-5 h2, .after-page .day-6 h2,
-    .after-page .day-7 h2, .after-page .day-8 h2 { font-size: 26px; }
+    .after-page .day-7 h2, .after-page .day-8 h2 { font-size: 22px; }
     .after-page .day-5 .day-head, .after-page .day-6 .day-head,
-    .after-page .day-7 .day-head, .after-page .day-8 .day-head { margin-bottom: 9px; }
-    .v-album .day-6 > .after-figure { width: 20%; }
+    .after-page .day-7 .day-head, .after-page .day-8 .day-head {
+      margin-bottom: 6px; padding-bottom: 5px;
+    }
+    .v-album .day-6 > .after-figure { width: 18%; }
 
-    /* День второй самый плотный — чуть мельче кадры и текст, чтобы не рвать
-       последний одиночный кадр на пустую страницу. */
-    .after-page .day-2 p { font-size: 13.5px; line-height: 1.45; margin-bottom: 7px; }
+    /* День второй и четвёртый — плотные, чтобы не рвать карточку. */
+    .after-page .day-2 p { font-size: 13px; line-height: 1.42; margin-bottom: 6px; }
     .v-album .day-2 .fig-row .after-photo { aspect-ratio: 4 / 5; }
-    .v-album .day-2 .fig-row { margin-bottom: 8px; }
-    .v-album .day-2 .fig-row figcaption { font-size: 10px; }
+    .v-album .day-2 .fig-row { margin-bottom: 7px; }
+    .v-album .day-2 .fig-row figcaption { font-size: 9.5px; }
     .v-album .day-2 > .after-figure { width: 15%; }
+    .after-page .day-4 p { font-size: 13px; line-height: 1.42; margin-bottom: 6px; }
+    .v-album .day-4 .fig-row .after-photo { aspect-ratio: 4 / 5; }
+    .v-album .day-4 .fig-row { margin-bottom: 7px; }
+    .after-page .after-gallery { break-inside: avoid; page-break-inside: avoid; }
   }
 </style>
 """
