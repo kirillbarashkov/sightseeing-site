@@ -1382,6 +1382,127 @@ body.no-scroll { overflow: hidden; }
   .after-page p { font-size: 16px; line-height: 1.62; }
   .v-album .after-figure figcaption { padding: 0 16px; }
 }
+
+/* ---------------------------------------------------------------------------
+   Глава «Как это было»: редакционная раскладка. Один блок — «Её рассказ» и
+   «Её итог», дальше отдельная карточка на каждый день, финал отдельно.
+   Кадры ограничены по высоте (не вылезают за экран) и при наведении
+   выезжают за рамку-паспарту, а не обрезаются внутри неё.
+   Только экран: PDF печатает свой CSS из export_pdf.py.
+   --------------------------------------------------------------------------- */
+@media screen {
+  .after-page.v-album {
+    max-width: 980px; padding: 0; background: transparent; box-shadow: none;
+  }
+  .after-page.v-album > .after-voice-block,
+  .after-page.v-album > .after-closing-block,
+  .after-page.v-album > .after-day,
+  .after-page.v-album > .after-gallery {
+    background: var(--surface);
+    border-radius: 22px;
+    padding: 34px 40px 38px;
+    margin: 0 0 26px;
+    box-shadow: 0 0 0 1px var(--line), 0 22px 44px -36px rgba(36, 31, 28, .55);
+  }
+  .after-voice-block > .after-part,
+  .after-closing-block > .after-part { margin: 0; padding: 0; }
+  .after-voice-block > .after-part + .after-part {
+    margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--line);
+  }
+  .after-voice-block > .after-part h2 { margin-top: 0; }
+  .v-album .after-closing-block > .after-summary { margin: 0 0 24px; padding: 0; }
+  .v-album .after-closing-block > .after-poem {
+    margin: 0; padding: 30px 32px; border-radius: 16px; background: var(--wash-deep);
+  }
+
+  /* День: заголовок слева, текст — короткой строкой, кадры — по центру. */
+  .v-album .after-day { display: flow-root; }
+  .v-album .after-day .day-head {
+    text-align: left; max-width: none; margin: 0 0 18px;
+    padding-bottom: 16px; border-bottom: 1px solid var(--line);
+  }
+  .v-album .after-day .day-head h2 { font-size: 32px; }
+  .v-album .after-day p,
+  .after-voice-block p,
+  .after-voice-block blockquote,
+  .after-closing-block p,
+  .after-page.v-album > .after-gallery p,
+  .after-page.v-album > .after-gallery ul {
+    max-width: 66ch; margin-left: 0; margin-right: auto;
+  }
+
+  /* Кадры: полный кадр, высота ограничена вьюпортом. */
+  .v-album .after-photo {
+    display: block; width: auto; max-width: 100%; height: auto;
+    aspect-ratio: auto; object-fit: contain; margin: 0 auto; border-radius: 8px;
+  }
+  .v-album .after-day > .after-figure {
+    float: right; width: min(320px, 38%);
+    margin: 4px 0 18px 28px; text-align: center;
+  }
+  .v-album .after-day > .after-figure .after-photo { max-height: 64vh; }
+  .v-album .fig-row {
+    display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start;
+    gap: 14px; margin: 26px 0 18px; clear: both;
+  }
+  .v-album .fig-row .after-figure { margin: 0; flex: 0 1 calc(50% - 7px); max-width: calc(50% - 7px); }
+  .v-album .fig-row[data-n="3"] .after-figure {
+    flex-basis: calc(33.333% - 10px); max-width: calc(33.333% - 10px);
+  }
+  .v-album .fig-row .after-photo { max-height: 56vh; }
+  .after-page.v-album .after-figure figcaption {
+    max-width: 48ch; margin: 10px auto 0; padding: 0; font-size: 15px; line-height: 1.35;
+  }
+
+  /* Рамка-паспарту остаётся, фото выдвигается из неё при наведении. */
+  .v-album .after-figure { position: relative; z-index: 1; }
+  .v-album .after-figure:hover, .v-album .after-figure:focus-within { z-index: 8; }
+  .v-album .photo-link {
+    display: inline-block; overflow: visible; padding: 8px; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 12px; cursor: zoom-in; max-width: 100%;
+    box-shadow: 0 10px 24px -20px rgba(36, 31, 28, .55);
+    transition: border-color .25s ease, box-shadow .25s ease;
+  }
+  .v-album .photo-link:hover, .v-album .photo-link:focus-visible {
+    border-color: rgba(156, 74, 50, .4); z-index: 9;
+    box-shadow: 0 16px 30px -22px rgba(36, 31, 28, .6);
+  }
+  .v-album .photo-link .after-photo {
+    position: relative; z-index: 1; transform-origin: center;
+    transition: transform .32s cubic-bezier(.2, .7, .2, 1), box-shadow .32s ease;
+  }
+  .v-album .photo-link:hover .after-photo,
+  .v-album .photo-link:focus-visible .after-photo {
+    transform: scale(1.12) translateY(-6px); z-index: 3;
+    box-shadow: 0 30px 58px -22px rgba(36, 31, 28, .7);
+  }
+  .after-page.v-album .sign { margin-top: 10px; padding-right: 8px; }
+}
+
+@media screen and (max-width: 760px) {
+  .after-page.v-album > .after-voice-block,
+  .after-page.v-album > .after-closing-block,
+  .after-page.v-album > .after-day,
+  .after-page.v-album > .after-gallery {
+    padding: 22px 20px 24px; border-radius: 18px; margin-bottom: 18px;
+  }
+  .v-album .after-closing-block > .after-poem { margin: 0; padding: 22px 18px; }
+  .v-album .after-day .day-head { text-align: left; }
+  .v-album .after-day .day-head h2 { font-size: 28px; }
+  .v-album .after-day > .after-figure {
+    float: none; width: auto; max-width: 100%; margin: 20px auto 8px;
+  }
+  .v-album .after-day > .after-figure .after-photo { max-height: 60vh; }
+  .v-album .after-day > .fig-row { margin: 20px 0 12px; }
+  .v-album .fig-row { gap: 10px; }
+  .v-album .fig-row[data-n="3"] .after-figure,
+  .v-album .fig-row .after-figure { flex: 1 1 100%; max-width: 100%; }
+  .v-album .fig-row .after-photo { max-height: 58vh; }
+  .v-album .after-day p, .after-voice-block p, .after-voice-block blockquote,
+  .after-closing-block p { max-width: none; }
+  .v-album .photo-link { padding: 6px; }
+  .after-page.v-album .after-figure figcaption { font-size: 15px; }
+}
 """
 
 
@@ -2263,6 +2384,19 @@ LIGHTBOX_HTML = (
 )
 
 
+def _group_after_blocks(prose: str) -> str:
+    """Один блок на «Её рассказ» + «Её итог» и один на «Итог» + стих."""
+    prose = re.sub(
+        r'(<section class="after-part after-voice">.*?</section>\s*'
+        r'<section class="after-part after-voice">.*?</section>)',
+        r'<div class="after-voice-block">\1</div>', prose, count=1, flags=re.S)
+    prose = re.sub(
+        r'(<section class="after-part after-summary">.*?</section>\s*'
+        r'<section class="after-part after-poem">.*?</section>)',
+        r'<div class="after-closing-block">\1</div>', prose, count=1, flags=re.S)
+    return prose
+
+
 def trip_after_page(note) -> str:
     """Render «Как это было»: the guest's own words and photos."""
     meta = note["meta"]
@@ -2270,7 +2404,8 @@ def trip_after_page(note) -> str:
     lead = raw(meta.get("lead"))
     sign = raw(meta.get("signature"))
     prose = _link_after_photos(
-        _after_layout(to_html(_after_images(note["body"]), embed=_embed_after)))
+        _group_after_blocks(
+            _after_layout(to_html(_after_images(note["body"]), embed=_embed_after))))
     variant = AFTER_VARIANT if AFTER_VARIANT in AFTER_VARIANTS else "journal"
     hero = (
         '<header class="after-hero">'
