@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Печатает страницы сайта в PDF и кладёт их в хранилище Obsidian.
 
-Куда: 02-Projects/03-Lenochka-coming/PDF/. Файл должен остаться, даже если сайт
+Куда: 05-Archives/Lenochka-coming — поездка, ноябрь 2026/PDF/. Файл должен остаться, даже если сайт
 погасят, поэтому он живёт рядом с исходниками, а не в сборке.
 
 PDF — не скриншот главной: в один документ складываются и вложенные страницы
@@ -20,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / "site_build"
-VAULT_PDF = Path(r"/opt/vault/mstr_obs_git/02-Projects/03-Lenochka-coming/PDF")
+VAULT_PDF = Path(r"/opt/vault/mstr_obs_git/05-Archives/Lenochka-coming — поездка, ноябрь 2026/PDF")
 
 TARGETS = [
     ("lenochka.html", "Леночка приезжает.pdf"),
